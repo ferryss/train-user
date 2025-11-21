@@ -34,6 +34,7 @@
         <div class="right">
           <a-avatar :style="avatarStyle"><user-outlined /></a-avatar>
           <span class="mobile">{{ mobile }}</span>
+          <a-button type="link" @click="testApi">测试接口</a-button>
           <a-button type="link" @click="logout"><logout-outlined /> 退出登录</a-button>
         </div>
       </a-layout-header>
@@ -54,6 +55,7 @@
 <script>
 import { mapGetters } from 'vuex'
 import { message } from 'ant-design-vue'
+import { get } from '@/api/request'
  
 import {
   SmileOutlined,
@@ -93,6 +95,15 @@ export default {
   methods: {
     onMenuClick(e) {
       this.activeKey = e.key
+    },
+    async testApi() {
+      try {
+        const data = await get('/member/test')
+        message.success('测试成功')
+        console.log('test', data)
+      } catch (e) {
+        message.error('测试失败')
+      }
     },
     logout() {
       this.$store.dispatch('logout')
