@@ -1,5 +1,7 @@
 import axios from 'axios'
 import store from '@/store'
+import router from '@/router'
+import { message } from 'ant-design-vue'
 
 const host = process.env.VUE_APP_API_HOST
 const port = process.env.VUE_APP_API_PORT
@@ -43,7 +45,13 @@ instance.interceptors.response.use(
   error => {
     if (error.response) {
       const url = error.response.config && error.response.config.url
-      console.error('[response:error]', error.response.status, url, error.response.data)
+      const status = error.response.status
+      console.error('[response:error]', status, url, error.response.data)
+      if (status === 401) {
+        router.push('/login')
+        message.error('登录超时或未登录')
+        try { store.dispatch('logout') } catch (e) { console.log(e && e.message) }
+      }
     } else {
       console.error('[response:error]', error.message || error)
     }
