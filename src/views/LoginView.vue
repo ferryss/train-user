@@ -107,7 +107,7 @@ export default {
         const data = await register(this.form.mobile, this.form.code)
         const ok = data && (data.success === true || data.success === 'true')
         const info = ok ? (data && data.content) : null
-        this.userId = info && info.id || (data && (data.id || data.data && data.data.id))
+        this.userId = (info && String(info.id)) || (data && String(data.id || (data.data && data.data.id)))
         if (this.userId) {
           const mobile = (info && info.mobile) || this.form.mobile
           const token = info && info.token

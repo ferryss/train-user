@@ -2,6 +2,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import store from '@/store'
+import WelcomePage from '@/views/sections/WelcomePage.vue'
+import PassengerPage from '@/views/sections/PassengerPage.vue'
+import LeftTicketPage from '@/views/sections/LeftTicketPage.vue'
+import MyTicketsPage from '@/views/sections/MyTicketsPage.vue'
+import SalesChartPage from '@/views/sections/SalesChartPage.vue'
+import ConsolePage from '@/views/sections/ConsolePage.vue'
 import { message } from 'ant-design-vue'
 
 const routes = [
@@ -13,11 +19,24 @@ const routes = [
   {
     path: '/dashboard',
     name: 'dashboard',
-    component: DashboardView
+    component: DashboardView,
+    children: [
+      { path: 'welcome', name: 'welcome', component: WelcomePage },
+      { path: 'passenger', name: 'passenger', component: PassengerPage },
+      { path: 'left-ticket', name: 'left-ticket', component: LeftTicketPage },
+      { path: 'my-tickets', name: 'my-tickets', component: MyTicketsPage },
+      { path: 'sales-chart', name: 'sales-chart', component: SalesChartPage },
+      { path: 'console', name: 'console', component: ConsolePage },
+      { path: '', redirect: 'welcome' }
+    ]
   },
   {
     path: '/',
     redirect: '/login'
+  }
+  ,{
+    path: '/welcome',
+    redirect: '/dashboard/welcome'
   }
 ]
 

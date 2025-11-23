@@ -39,14 +39,7 @@
         </div>
       </a-layout-header>
       <a-layout-content class="content">
-        <div class="pane" v-if="activeKey==='welcome'">
-          欢迎使用铁路购票系统
-        </div>
-        <div class="pane" v-else-if="activeKey==='passenger'">乘车人管理（待实现）</div>
-        <div class="pane" v-else-if="activeKey==='left-ticket'">余票查询（待实现）</div>
-        <div class="pane" v-else-if="activeKey==='my-tickets'">我的车票（待实现）</div>
-        <div class="pane" v-else-if="activeKey==='sales-chart'">销售图（待实现）</div>
-        <div class="pane" v-else>控台管理（待实现）</div>
+        <router-view />
       </a-layout-content>
     </a-layout>
   </a-layout>
@@ -83,18 +76,23 @@ export default {
   data() {
     return {
       collapsed: false,
-      activeKey: 'welcome'
+      
     }
   },
   computed: {
     ...mapGetters(['mobile']),
+    activeKey() {
+      const seg = this.$route.path.split('/').pop()
+      const keys = ['welcome','passenger','left-ticket','my-tickets','sales-chart','console']
+      return keys.includes(seg) ? seg : 'welcome'
+    },
     avatarStyle() {
       return { backgroundColor: '#1890ff', verticalAlign: 'middle' }
     }
   },
   methods: {
     onMenuClick(e) {
-      this.activeKey = e.key
+      this.$router.push(`/dashboard/${e.key}`)
     },
     async testApi() {
       try {

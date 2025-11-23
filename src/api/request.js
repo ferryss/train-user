@@ -9,9 +9,32 @@ const API_BASE = process.env.NODE_ENV === 'development'
   ? ''
   : (process.env.VUE_APP_API_BASE || (host && port ? `http://${host}:${port}` : ''))
 
+function tryParseJSON(raw) {
+  try { return JSON.parse(raw) } catch (_) { return raw }
+}
+
+function safeBigIntJSON(raw) {
+  if (typeof raw !== 'string') return raw
+  try {
+    const normalized = raw
+      .replace(/("id"\s*:\s*)(\d{16,})/g, '$1"$2"')
+      .replace(/("memberId"\s*:\s*)(\d{16,})/g, '$1"$2"')
+    return JSON.parse(normalized)
+  } catch (e) {
+    return tryParseJSON(raw)
+  }
+}
+
 const instance = axios.create({
   baseURL: API_BASE,
-  timeout: 10000
+  timeout: 10000,
+  transformResponse: [function (data, headers) {
+    const ct = headers && (headers['content-type'] || headers['Content-Type'])
+    if (ct && ct.includes('application/json')) {
+      return safeBigIntJSON(data)
+    }
+    return data
+  }]
 })
 
 instance.interceptors.request.use(
@@ -65,6 +88,10 @@ export function get(path, params) {
 
 export function post(path, data) {
   return instance.post(path, data).then(res => res.data)
+}
+
+export function del(path) {
+  return instance.delete(path).then(res => res.data)
 }
 
 export { API_BASE }

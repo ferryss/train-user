@@ -21,7 +21,7 @@ export default createStore({
   mutations: {
     setUser(state, payload) {
       state.user.mobile = payload.mobile || ''
-      state.user.id = payload.id || null
+      state.user.id = payload.id != null ? String(payload.id) : null
       state.user.token = payload.token || ''
       try { sessionStorage.setItem('user', JSON.stringify(state.user)) } catch (e) { console.log(e && e.message) }
     },
