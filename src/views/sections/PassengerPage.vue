@@ -198,6 +198,10 @@ export default {
     async removePassenger(p) {
       Modal.confirm({
         title: '确认删除该乘车人？',
+        content: `姓名：${p.name}\n证件号：${p.idCard}`,
+        okText: '删除',
+        cancelText: '取消',
+        centered: true,
         onOk: async () => {
           try {
             const resp = await deletePassenger(String(p.id))
