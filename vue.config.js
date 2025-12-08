@@ -10,6 +10,10 @@ module.exports = {
       '^/member': {
         target: 'http://localhost:8080',
         changeOrigin: true
+      },
+      '^/business': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
       }
     }
   }
