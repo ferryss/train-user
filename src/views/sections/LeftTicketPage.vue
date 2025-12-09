@@ -37,7 +37,7 @@
         </template>
       </a-table-column>
       <a-table-column title="到达日" key="arriveDay">
-        <template #default="{ record }">{{ arrivalDayLabel(record.startTime, record.endTime, record.dayOffset) }}</template>
+        <template #default="{ record }">{{ arrivalDayLabel(record.dayOffset) }}</template>
       </a-table-column>
       <a-table-column title="历时" key="duration">
         <template #default="{ record }">{{ durationDesc(record.startTime, record.endTime, record.dayOffset) }}</template>
@@ -55,8 +55,11 @@
       <a-table-column title="硬卧" key="yw">
         <template #default="{ record }">{{ formatSeat(record.yw) }}</template>
       </a-table-column>
-      <a-table-column title="创建时间" dataIndex="createTime" key="createTime" />
-      <a-table-column title="更新时间" dataIndex="updateTime" key="updateTime" />
+      <a-table-column title="操作" key="action">
+        <template #default="{ record }">
+          <a-button type="primary" size="small" @click="reserve(record)">预定</a-button>
+        </template>
+      </a-table-column>
     </a-table>
     <div class="pager">
       <a-pagination :current="page" :pageSize="size" :total="total" show-size-changer @change="onPageChange" @showSizeChange="onPageSizeChange" />
@@ -68,6 +71,7 @@
  import { message } from 'ant-design-vue'
  import { queryDailyTrainTicketList } from '@/api/daily-train-ticket'
  import { queryAllTrains } from '@/api/train'
+ import { LEFT_TICKET_QUERY, BOOKING_TICKET } from '@/constants/keys'
  import StationSelect from '@/components/StationSelect.vue'
 
 export default {
@@ -93,6 +97,10 @@ export default {
   },
   created() {
     this.loadAllTrains()
+    this.restoreQueryFromSession()
+    if (this.canQuery) {
+      this.onClickQuery()
+    }
   },
   methods: {
     startBadgeStyle(code, start) {
@@ -116,6 +124,20 @@ export default {
       } catch (e) {
         this.trainsByCode = {}
       }
+    },
+    saveQueryToSession() {
+      const payload = { date: this.queryDate, start: this.queryStart, end: this.queryEnd }
+      try { sessionStorage.setItem(LEFT_TICKET_QUERY, JSON.stringify(payload)) } catch (e) { console.warn(e && e.message) }
+    },
+    restoreQueryFromSession() {
+      try {
+        const raw = sessionStorage.getItem(LEFT_TICKET_QUERY)
+        if (!raw) return
+        const payload = JSON.parse(raw)
+        if (payload && payload.date) this.queryDate = payload.date
+        if (payload && payload.start) this.queryStart = payload.start
+        if (payload && payload.end) this.queryEnd = payload.end
+      } catch (e) { console.warn(e && e.message) }
     },
     isStartMatch(code, start) {
       const t = this.trainsByCode && this.trainsByCode[code]
@@ -150,22 +172,11 @@ export default {
       const m = Math.floor((total % 3600) / 60)
       return `${h}小时${m}分钟`
     },
-    arrivalDayLabel(startTime, endTime, dayOffset) {
-      const toSec = (s) => {
-        if (!s || typeof s !== 'string') return 0
-        const m = s.match(/^([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?$/)
-        if (!m) return 0
-        const h = Number(m[1] || 0)
-        const mm = Number(m[2] || 0)
-        const ss = Number(m[3] || 0)
-        return h * 3600 + mm * 60 + ss
-      }
-      const a = toSec(startTime)
-      const b = toSec(endTime)
+    arrivalDayLabel(dayOffset) {
       const offset = Number(dayOffset || 0)
-      const add = b < a ? 1 : 0
-      const days = offset + add + 1
-      return `${days}日到达`
+      if (offset === 0) return '当日到达'
+      if (offset === 1) return '次日到达'
+      return `第${offset+1}日到达`
     },
     formatSeat(qty) {
       if (qty === -1) return '--'
@@ -204,9 +215,11 @@ export default {
       this.page = 1
       this.list = []
       this.total = 0
+      this.saveQueryToSession()
     },
     onClickQuery() {
       this.page = 1
+      this.saveQueryToSession()
       this.loadList()
     },
     onPageChange(p) {
@@ -217,7 +230,35 @@ export default {
       this.page = 1
       this.size = s
       this.loadList()
+    },
+    reserve(record) {
+      try {
+        const payload = {
+          date: record.date,
+          trainCode: record.trainCode,
+          start: record.start,
+          startTime: record.startTime,
+          end: record.end,
+          endTime: record.endTime,
+          dayOffset: record.dayOffset,
+          ydz: record.ydz,
+          edz: record.edz,
+          rw: record.rw,
+          yw: record.yw,
+          ydzPrice: record.ydzPrice,
+          edzPrice: record.edzPrice,
+          rwPrice: record.rwPrice,
+          ywPrice: record.ywPrice
+        }
+        sessionStorage.setItem(BOOKING_TICKET, JSON.stringify(payload))
+      } catch (e) { console.warn(e && e.message) }
+      this.$router.push('/dashboard/buy-seat')
     }
+  }
+  ,watch: {
+    queryDate() { this.saveQueryToSession() },
+    queryStart() { this.saveQueryToSession() },
+    queryEnd() { this.saveQueryToSession() }
   }
 }
  </script>
