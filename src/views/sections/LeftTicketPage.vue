@@ -2,7 +2,7 @@
   <div class="daily-train-ticket-page">
     <div class="filter-bar">
       <span>日期</span>
-      <a-date-picker v-model:value="queryDate" valueFormat="YYYY-MM-DD" placeholder="请选择日期" style="width: 150px" />
+      <a-date-picker v-model:value="queryDate" valueFormat="YYYY-MM-DD" placeholder="请选择日期" style="width: 150px" :disabledDate="disabledQueryDate" />
       <span style="margin-left: 10px">始发站</span>
       <StationSelect v-model="queryStart" :width="180" />
       <span style="margin-left: 10px">终到站</span>
@@ -103,6 +103,16 @@ export default {
     }
   },
   methods: {
+    disabledQueryDate(current) {
+      if (!current) return true
+      const now = new Date()
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+      const end = new Date(start)
+      end.setDate(end.getDate() + 14)
+      end.setHours(23, 59, 59, 999)
+      const ts = typeof current.valueOf === 'function' ? current.valueOf() : new Date(current).getTime()
+      return ts < start.getTime() || ts > end.getTime()
+    },
     startBadgeStyle(code, start) {
       const match = this.isStartMatch(code, start)
       return { backgroundColor: match ? '#e6fffb' : '#f5f5f5', color: match ? '#08979c' : '#595959', border: '1px solid ' + (match ? '#13c2c2' : '#d9d9d9'), padding: '0 6px', borderRadius: '10px', fontSize: '12px', lineHeight: '20px' }
