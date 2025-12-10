@@ -135,10 +135,10 @@ export default {
   computed: {
     seatBlocks() {
       return [
-        { key: 'ydz', label: '一等座', qty: Number(this.ticket.ydz || 0), price: this.safePrice(this.ticket.ydzPrice) },
-        { key: 'edz', label: '二等座', qty: Number(this.ticket.edz || 0), price: this.safePrice(this.ticket.edzPrice) },
-        { key: 'rw', label: '软卧', qty: Number(this.ticket.rw || 0), price: this.safePrice(this.ticket.rwPrice) },
-        { key: 'yw', label: '硬卧', qty: Number(this.ticket.yw || 0), price: this.safePrice(this.ticket.ywPrice) }
+        { key: 'ydz', code: 1, label: '一等座', qty: Number(this.ticket.ydz || 0), price: this.safePrice(this.ticket.ydzPrice) },
+        { key: 'edz', code: 2, label: '二等座', qty: Number(this.ticket.edz || 0), price: this.safePrice(this.ticket.edzPrice) },
+        { key: 'rw', code: 3, label: '软卧', qty: Number(this.ticket.rw || 0), price: this.safePrice(this.ticket.rwPrice) },
+        { key: 'yw', code: 4, label: '硬卧', qty: Number(this.ticket.yw || 0), price: this.safePrice(this.ticket.ywPrice) }
       ]
     },
     seatTypeOptions() {
@@ -156,8 +156,11 @@ export default {
       const block = this.seatBlocks.find(b => b.key === k)
       const stock = Number(block && block.qty || 0)
       if (stock < 20) return 0
-      if (k === 'ydz') return 1
-      if (k === 'edz') return 2
+      const codes = Array.from(new Set(this.orderItems.map(i => Number(i.seatTypeCode || 0))))
+      if (codes.length !== 1) return 0
+      const code = codes[0]
+      if (code === 1) return 1
+      if (code === 2) return 2
       return 0
     },
     seatColumns() {
@@ -268,7 +271,9 @@ export default {
       for (const pid of this.selectedPassengerIds) {
         const p = (this.passengers || []).find(x => String(x.id) === String(pid))
         if (!p) continue
-        items.push({ id: String(p.id), name: p.name, idCard: p.idCard || '', type: String(p.type || '1'), seatKey: this.selectedSeatKey })
+        const block = this.seatBlocks.find(b => b.key === this.selectedSeatKey)
+        const code = Number(block && block.code || 0)
+        items.push({ id: String(p.id), name: p.name, idCard: p.idCard || '', type: String(p.type || '1'), seatKey: this.selectedSeatKey, seatTypeCode: code })
       }
       this.orderItems = items
       this.selectedSeats = []
@@ -326,7 +331,7 @@ export default {
         result.push({
           passengerId: it.id,
           passengerType: it.type,
-          seatTypeCode: it.seatKey,
+          seatTypeCode: Number(it.seatTypeCode || 0),
           passengerName: it.name,
           seat,
         })
@@ -384,3 +389,7 @@ export default {
 .seat-cell.selected { border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.2); }
 .seat-hint { margin-top: 6px; color:#8c8c8c; font-size: 12px; }
 </style>
+    seatCodeFromKey(k) {
+      const b = this.seatBlocks.find(x => x.key === k)
+      return Number(b && b.code || 0)
+    },
