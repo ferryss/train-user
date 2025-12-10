@@ -91,6 +91,23 @@
           </a-table-column>
         </a-table>
       </div>
+      <div v-if="seatSelectType !== 0" class="seat-select">
+        <div class="seat-title">选座</div>
+        <div class="seat-rows">
+          <div class="seat-row" v-for="r in seatRowsCount" :key="'row-'+r">
+            <div
+              class="seat-cell"
+              v-for="c in seatColumns"
+              :key="c+'-'+r"
+              :class="{ selected: isSeatCellSelected(c, r) }"
+              @click="toggleSeat(c, r)"
+            >
+              <span>{{ c }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="seat-hint">最多可选 {{ orderItems.length }} 个</div>
+      </div>
     </a-modal>
   </div>
 </template>
@@ -111,7 +128,8 @@ export default {
       selectedPassengerIds: [],
       orderItems: [],
       confirmVisible: false,
-      maxTickets: 5
+      maxTickets: 5,
+      selectedSeats: []
     }
   },
   computed: {
@@ -129,6 +147,26 @@ export default {
     selectedSeatQty() {
       const b = this.seatBlocks.find(x => x.key === this.selectedSeatKey)
       return Number(b && b.qty || 0)
+    },
+    seatSelectType() {
+      if (!this.orderItems.length) return 0
+      const keys = Array.from(new Set(this.orderItems.map(i => i.seatKey)))
+      if (keys.length !== 1) return 0
+      const k = keys[0]
+      const block = this.seatBlocks.find(b => b.key === k)
+      const stock = Number(block && block.qty || 0)
+      if (stock < 20) return 0
+      if (k === 'ydz') return 1
+      if (k === 'edz') return 2
+      return 0
+    },
+    seatColumns() {
+      if (this.seatSelectType === 1) return ['A','C','D','F']
+      if (this.seatSelectType === 2) return ['A','B','C','D','F']
+      return []
+    },
+    seatRowsCount() {
+      return this.orderItems.length > 1 ? 2 : 1
     }
   },
   created() {
@@ -233,12 +271,24 @@ export default {
         items.push({ id: String(p.id), name: p.name, idCard: p.idCard || '', type: String(p.type || '1'), seatKey: this.selectedSeatKey })
       }
       this.orderItems = items
+      this.selectedSeats = []
     },
     seatLabel(key) {
       const found = this.seatBlocks.find(b => b.key === key)
       return found ? found.label : key
     },
     rowKeyOrder(rec) { return rec && rec.id ? String(rec.id) : `${rec.name}-${rec.idCard}-${rec.seatKey}` },
+    isSeatCellSelected(col, row) { return this.selectedSeats.some(s => s.col === col && s.row === row) },
+    toggleSeat(col, row) {
+      if (this.seatSelectType === 0) return
+      const idx = this.selectedSeats.findIndex(s => s.col === col && s.row === row)
+      if (idx >= 0) {
+        this.selectedSeats.splice(idx, 1)
+      } else {
+        if (this.selectedSeats.length >= this.orderItems.length) return
+        this.selectedSeats.push({ col, row })
+      }
+    },
     openConfirm() {
       if (!this.orderItems.length) return
       for (const it of this.orderItems) {
@@ -259,7 +309,31 @@ export default {
       this.confirmVisible = true
     },
     closeConfirm() { this.confirmVisible = false },
-    submitOrder() { this.confirmVisible = false },
+    submitOrder() {
+      const result = []
+      const seatSelections = []
+      if (this.seatSelectType !== 0) {
+        const max = this.orderItems.length
+        for (let i = 0; i < this.selectedSeats.length && i < max; i++) {
+          const s = this.selectedSeats[i]
+          const rowNum = Number(s.row || 1)
+          seatSelections.push(`${s.col}${rowNum}`)
+        }
+      }
+      for (let i = 0; i < this.orderItems.length; i++) {
+        const it = this.orderItems[i]
+        const seat = seatSelections[i] || ""
+        result.push({
+          passengerId: it.id,
+          passengerType: it.type,
+          seatTypeCode: it.seatKey,
+          passengerName: it.name,
+          seat,
+        })
+      }
+      console.log('order seat selections', result)
+      this.confirmVisible = false
+    },
     goBack() {
       this.$router.push('/dashboard/left-ticket')
     }
@@ -302,4 +376,11 @@ export default {
 .confirm-table :deep(.ant-table) { font-size: 12px; }
 .confirm-table :deep(.ant-table-thead > tr > th) { padding: 6px 8px; font-size: 12px; }
 .confirm-table :deep(.ant-table-tbody > tr > td) { padding: 6px 8px; font-size: 12px; }
+.seat-select { margin-top: 8px; }
+.seat-title { font-weight: 600; margin-bottom: 6px; }
+.seat-rows { display:flex; flex-direction: column; gap:6px; }
+.seat-row { display:flex; gap:8px; }
+.seat-cell { border: 1px solid #d9d9d9; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+.seat-cell.selected { border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.2); }
+.seat-hint { margin-top: 6px; color:#8c8c8c; font-size: 12px; }
 </style>
