@@ -27,3 +27,7 @@ export function deletePassenger(id) {
 export function getPassenger(id) {
   return get(`/member/passenger/${id}`)
 }
+
+export function getAllPassengers() {
+  return get('/member/member/passenger')
+}

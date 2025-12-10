@@ -53,11 +53,51 @@
         </div>
       </a-spin>
     </a-card>
+    <a-card title="购票列表" v-if="orderItems.length">
+      <a-table :dataSource="orderItems" :pagination="false" :rowKey="rowKeyOrder">
+        <a-table-column title="姓名" dataIndex="name" key="name" />
+        <a-table-column title="身份证号" dataIndex="idCard" key="idCard" />
+        <a-table-column title="票种" key="type">
+          <template #default="{ record }">
+            <a-select v-model:value="record.type" style="width: 120px">
+              <a-select-option value="1">成人</a-select-option>
+              <a-select-option value="2">儿童</a-select-option>
+              <a-select-option value="3">学生</a-select-option>
+            </a-select>
+          </template>
+        </a-table-column>
+        <a-table-column title="席别" key="seatKey">
+          <template #default="{ record }">
+            <a-select v-model:value="record.seatKey" style="width: 120px">
+              <a-select-option v-for="opt in seatTypeOptions" :key="opt.key" :value="opt.key">{{ opt.label }}</a-select-option>
+            </a-select>
+          </template>
+        </a-table-column>
+      </a-table>
+      <div class="order-actions">
+        <a-button type="primary" @click="openConfirm">提交订单</a-button>
+      </div>
+    </a-card>
+    <a-modal :open="confirmVisible" title="确认购票信息" @ok="submitOrder" @cancel="closeConfirm">
+      <div class="confirm-table">
+        <a-table :dataSource="orderItems" :pagination="false" :rowKey="rowKeyOrder" size="small">
+          <a-table-column title="姓名" dataIndex="name" key="name" />
+          <a-table-column title="身份证号" dataIndex="idCard" key="idCard" />
+          <a-table-column title="票种" key="type">
+            <template #default="{ record }">{{ typeText(record.type) }}</template>
+          </a-table-column>
+          <a-table-column title="席别" key="seatKey">
+            <template #default="{ record }">{{ seatLabel(record.seatKey) }}</template>
+          </a-table-column>
+        </a-table>
+      </div>
+    </a-modal>
   </div>
 </template>
 
 <script>
-import { listPassengers } from '@/api/member'
+import { getAllPassengers } from '@/api/member'
+import { message } from 'ant-design-vue'
 import { BOOKING_TICKET } from '@/constants/keys'
 
 export default {
@@ -68,7 +108,10 @@ export default {
       passengers: [],
       loadingPassengers: false,
       selectedSeatKey: '',
-      selectedPassengerIds: []
+      selectedPassengerIds: [],
+      orderItems: [],
+      confirmVisible: false,
+      maxTickets: 5
     }
   },
   computed: {
@@ -79,6 +122,13 @@ export default {
         { key: 'rw', label: '软卧', qty: Number(this.ticket.rw || 0), price: this.safePrice(this.ticket.rwPrice) },
         { key: 'yw', label: '硬卧', qty: Number(this.ticket.yw || 0), price: this.safePrice(this.ticket.ywPrice) }
       ]
+    },
+    seatTypeOptions() {
+      return this.seatBlocks.filter(b => Number(b.qty || 0) > 0).map(b => ({ key: b.key, label: b.label }))
+    },
+    selectedSeatQty() {
+      const b = this.seatBlocks.find(x => x.key === this.selectedSeatKey)
+      return Number(b && b.qty || 0)
     }
   },
   created() {
@@ -135,14 +185,18 @@ export default {
     async fetchPassengers() {
       this.loadingPassengers = true
       try {
-        const data = await listPassengers(6, 1)
-        const content = (data && data.content) || {}
-        const records = content.records || []
-        this.passengers = Array.isArray(records) ? records.map(p => ({
+        const data = await getAllPassengers()
+        const content = data && data.content
+        let arr = []
+        if (Array.isArray(content)) arr = content
+        else if (content && Array.isArray(content.records)) arr = content.records
+        else if (Array.isArray(data)) arr = data
+        this.passengers = arr.map(p => ({
           id: p && p.id != null ? String(p.id) : p.id,
-          name: p.name,
-          type: String(p.type || '1')
-        })) : []
+          name: p && p.name,
+          idCard: p && p.idCard,
+          type: String((p && p.type) || '1')
+        }))
       } catch (e) {
         this.passengers = []
       } finally {
@@ -158,19 +212,61 @@ export default {
     },
     canSelectSeat(b) { return Number(b && b.qty || 0) > 0 },
     isSeatSelected(b) { return this.selectedSeatKey === (b && b.key) },
-    onSeatClick(b) { if (this.canSelectSeat(b)) this.selectedSeatKey = b.key },
+    onSeatClick(b) { if (this.canSelectSeat(b)) { this.selectedSeatKey = b.key; this.rebuildOrderItems() } },
     isSelected(item) { return this.selectedPassengerIds.includes(String(item.id)) },
     togglePassenger(item) {
       const id = String(item.id)
       if (this.selectedPassengerIds.includes(id)) {
         this.selectedPassengerIds = this.selectedPassengerIds.filter(x => x !== id)
       } else {
+        if (this.selectedPassengerIds.length >= this.maxTickets) { message.warning(`最多可预订${this.maxTickets}张票`); return }
         this.selectedPassengerIds = [...this.selectedPassengerIds, id]
       }
+      this.rebuildOrderItems()
     },
+    rebuildOrderItems() {
+      if (!this.selectedSeatKey || this.selectedPassengerIds.length === 0) { this.orderItems = []; return }
+      const items = []
+      for (const pid of this.selectedPassengerIds) {
+        const p = (this.passengers || []).find(x => String(x.id) === String(pid))
+        if (!p) continue
+        items.push({ id: String(p.id), name: p.name, idCard: p.idCard || '', type: String(p.type || '1'), seatKey: this.selectedSeatKey })
+      }
+      this.orderItems = items
+    },
+    seatLabel(key) {
+      const found = this.seatBlocks.find(b => b.key === key)
+      return found ? found.label : key
+    },
+    rowKeyOrder(rec) { return rec && rec.id ? String(rec.id) : `${rec.name}-${rec.idCard}-${rec.seatKey}` },
+    openConfirm() {
+      if (!this.orderItems.length) return
+      for (const it of this.orderItems) {
+        if (!it.seatKey) { message.error('有乘车人的席别未选择'); return }
+      }
+      const needByKey = {}
+      for (const it of this.orderItems) {
+        const k = it.seatKey
+        needByKey[k] = (needByKey[k] || 0) + 1
+      }
+      for (const b of this.seatBlocks) {
+        const need = needByKey[b.key] || 0
+        if (need > 0) {
+          const stock = Number(b.qty || 0)
+          if (!stock || need > stock) { message.error(`席别${b.label}余票不足，余票${stock}, 已选${need}`); return }
+        }
+      }
+      this.confirmVisible = true
+    },
+    closeConfirm() { this.confirmVisible = false },
+    submitOrder() { this.confirmVisible = false },
     goBack() {
       this.$router.push('/dashboard/left-ticket')
     }
+  }
+  ,watch: {
+    selectedSeatKey() { this.rebuildOrderItems() },
+    selectedPassengerIds() { this.rebuildOrderItems() }
   }
 }
 </script>
@@ -197,8 +293,13 @@ export default {
 .seat-block.selected { border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2); }
 .seat-block.disabled { opacity: 0.6; cursor: not-allowed; }
 .passenger-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.passenger-card { border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.passenger-card { border: 1px solid #d9d9d9; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; align-items: center; cursor: pointer; font-size: 12px; }
 .passenger-card.selected { border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2); }
-.passenger-card .name { font-weight: 600; }
+.passenger-card .name { font-weight: 600; font-size: 13px; }
 .passenger-card .type { color:#8c8c8c; }
+.order-actions { margin-top: 12px; display:flex; justify-content:flex-end; }
+.confirm-table { margin-top: 8px; }
+.confirm-table :deep(.ant-table) { font-size: 12px; }
+.confirm-table :deep(.ant-table-thead > tr > th) { padding: 6px 8px; font-size: 12px; }
+.confirm-table :deep(.ant-table-tbody > tr > td) { padding: 6px 8px; font-size: 12px; }
 </style>
