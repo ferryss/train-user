@@ -116,12 +116,13 @@
 import { getAllPassengers } from '@/api/member'
 import { message } from 'ant-design-vue'
 import { BOOKING_TICKET } from '@/constants/keys'
+import { post } from '@/api/request'
 
 export default {
   name: 'BuySeatPage',
   data() {
     return {
-      ticket: { date: null, trainCode: '', start: '', startTime: '', end: '', endTime: '', dayOffset: 0, ydz: 0, edz: 0, rw: 0, yw: 0 },
+      ticket: {id: null, date: null, trainCode: '', start: '', startTime: '', end: '', endTime: '', dayOffset: 0, ydz: 0, edz: 0, rw: 0, yw: 0 },
       passengers: [],
       loadingPassengers: false,
       selectedSeatKey: '',
@@ -314,7 +315,7 @@ export default {
       this.confirmVisible = true
     },
     closeConfirm() { this.confirmVisible = false },
-    submitOrder() {
+    async submitOrder() {
       const result = []
       const seatSelections = []
       if (this.seatSelectType !== 0) {
@@ -336,7 +337,21 @@ export default {
           seat,
         })
       }
-      console.log('order seat selections', result)
+      try {
+        const requestBody = {
+          date: this.ticket.date,
+          trainCode: this.ticket.trainCode,
+          start: this.ticket.start,
+          end: this.ticket.end,
+          dailyTrainTicketId: this.ticket.id || null,
+          tickets: result
+        }
+        await post('/business/confirm-order/do', requestBody)
+        message.success('订单提交成功')
+      } catch (e) {
+        const msg = (e && (e.message || e.msg || e.error)) || '订单提交失败'
+        message.error(msg)
+      }
       this.confirmVisible = false
     },
     goBack() {

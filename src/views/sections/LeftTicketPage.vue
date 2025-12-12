@@ -244,6 +244,7 @@ export default {
     reserve(record) {
       try {
         const payload = {
+          id: record.id,
           date: record.date,
           trainCode: record.trainCode,
           start: record.start,

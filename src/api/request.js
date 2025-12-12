@@ -63,6 +63,13 @@ instance.interceptors.response.use(
   response => {
     const url = response.config && response.config.url
     console.log('[response]', response.status, url, response.data)
+    const data = response && response.data
+    const hasSuccess = data && typeof data === 'object' && Object.prototype.hasOwnProperty.call(data, 'success')
+    if (hasSuccess && !(data.success === true || data.success === 'true')) {
+      const err = new Error((data && (data.message || data.msg || data.error || '请求失败')) || '请求失败')
+      err.response = response
+      return Promise.reject(err)
+    }
     return response
   },
   error => {
