@@ -31,3 +31,7 @@ export function getPassenger(id) {
 export function getAllPassengers() {
   return get('/member/member/passenger')
 }
+
+export function queryMemberTicketList(page, size) {
+  return get('/member/ticket/query-list', { page, size })
+}
