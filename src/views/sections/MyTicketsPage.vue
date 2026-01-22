@@ -2,14 +2,14 @@
   <div class="my-tickets-page">
     <a-table :dataSource="list" :loading="loading" :rowKey="rowKey" :pagination="false">
       <a-table-column title="乘客姓名" dataIndex="passengerName" key="passengerName" />
-      <a-table-column title="日期" dataIndex="date" key="date" />
+      <a-table-column title="日期" dataIndex="trainDate" key="trainDate" />
       <a-table-column title="车次" dataIndex="trainCode" key="trainCode" />
       <a-table-column title="车厢序号" dataIndex="carriageIndex" key="carriageIndex" />
-      <a-table-column title="排号" dataIndex="row" key="row" />
-      <a-table-column title="列号" dataIndex="col" key="col" />
-      <a-table-column title="出发站" dataIndex="start" key="start" />
+      <a-table-column title="排号" dataIndex="seatRow" key="seatRow" />
+      <a-table-column title="列号" dataIndex="seatCol" key="seatCol" />
+      <a-table-column title="出发站" dataIndex="startStation" key="startStation" />
       <a-table-column title="出发时间" dataIndex="startTime" key="startTime" />
-      <a-table-column title="到达站" dataIndex="end" key="end" />
+      <a-table-column title="到达站" dataIndex="endStation" key="endStation" />
       <a-table-column title="到达时间" dataIndex="endTime" key="endTime" />
       <a-table-column title="座位类型" key="seatType">
         <template #default="{ record }">
