@@ -17,15 +17,22 @@
       </a-form>
       <div v-if="userId" class="result">用户ID：{{ userId }}</div>
     </a-card>
+    <SliderCaptcha 
+      :visible="captchaVisible" 
+      @success="onCaptchaSuccess" 
+      @close="captchaVisible = false"
+    />
   </div>
 </template>
 
 <script>
 import { message } from 'ant-design-vue'
 import { register, sendCode as apiSendCode } from '@/api/member'
+import SliderCaptcha from '@/components/SliderCaptcha.vue'
 
 export default {
   name: 'LoginView',
+  components: { SliderCaptcha },
   data() {
     return {
       form: { mobile: '13000000000', code: '' },
